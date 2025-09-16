@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VaxCare Signup</title>
+  <link rel="stylesheet" href="signup.css" />
+
+  
+</head>
+<body>
+  <div class="signup-container">
+    <div class="signup-box">
+      <img src="login_page_image.jpg" alt="Dashboard preview" class="signup-icon" />
+      <h2>Create a VaxCare Account</h2>
+      <p>Track your children's vaccinations with ease</p>
+
+      <form id="signupForm">
+        <div class="name-fields">
+          <div class="field">
+            <label>First name</label>
+            <input type="text" id="firstName" required />
+          </div>
+          <div class="field">
+            <label>Last name</label>
+            <input type="text" id="lastName" required />
+          </div>
+        </div>
+
+        <label>Email</label>
+        <input type="email" id="email" placeholder="name@example.com" required />
+
+        <label>Password</label>
+        <input type="password" id="password" required />
+
+        <label>Confirm password</label>
+        <input type="password" id="confirmPassword" required />
+
+        <button type="submit">Create Account</button>
+      </form>
+
+      <p class="footer-text">Already have an account? <a href="/login.html">Log in</a></p>
+    </div>
+  </div>
+
+  <!-- Toast popup -->
+  <div id="toast">VaxCare account created successfully!</div>
+
+  <script>
+  document.getElementById('signupForm').addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const firstName = document.getElementById('firstName').value.trim();
+    const lastName = document.getElementById('lastName').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+
+    if (password !== confirmPassword) {
+      alert("Passwords do not match. Please try again.");
+      return;
+    }
+
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email,
+          password,
+          role: "parent" // hardcoded for now; change if you need admin signup
+        })
+      });
+
+      const data = await res.json();
+      console.log("Signup response:", data);
+
+      if (data.token) {
+        localStorage.setItem("token", data.token);
+        
+        // Optional toast animation
+        const toast = document.getElementById('toast');
+        toast.textContent = "Account created successfully!";
+        toast.classList.add('show');
+
+        setTimeout(() => {
+          toast.classList.remove('show');
+          window.location.href = "dashboard.html";
+        }, 2000);
+      } else {
+        alert(data.error || "Signup failed");
+      }
+
+    } catch (err) {
+      console.error("Signup error:", err);
+      alert("Something went wrong during signup.");
+    }
+  });
+</script>
+
+</body>
+</html>

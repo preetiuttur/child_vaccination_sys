@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VaxCare Dashboard</title>
+  <link rel="stylesheet" href="dashboard.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+  <header class="navbar">
+    <div class="logo"><i class="fas fa-heartbeat"></i> VaxCare</div>
+    <nav>
+      <ul>
+        <li><a href="index.html"Home></a></li>
+        <li><a href="addchild.html">Add Children</a></li>
+        <li><a href="#">Vaccines</a></li>
+        <li><a href="#">Reminders</a></li>
+        <li><a href="adminlogin.html">Admin</a></li>
+      </ul>
+    </nav>
+    <div class="user-profile"><i class="fas fa-user-circle"></i> Admin User</div>
+  </header>
+
+  <main class="dashboard">
+    <h1><i class="fas fa-home"></i> Dashboard</h1>
+    <div class="cards">
+      <div class="card total">
+        <p>3 children</p>
+        <span>Total Children <i class="fas fa-users"></i></span>
+      </div>
+      <div class="card due">
+        <p>Due 1</p>
+        <span>Due Today <i class="fas fa-calendar-day"></i></span>
+      </div>
+      <div class="card given">
+        <p>25 given</p>
+        <span>Given This Week <i class="fas fa-check-circle"></i></span>
+      </div>
+      <div class="card completion">
+        <p>75% completed</p>
+        <span>Completion Rate <i class="fas fa-chart-line"></i></span>
+      </div>
+    </div>
+
+    <div class="sections">
+      <div class="section">
+        <h2>Vaccination Trends</h2>
+        <div class="content-placeholder"></div>
+      </div>
+      <div class="section">
+        <h2>Top Vaccines</h2>
+        <div class="content-placeholder"></div>
+      </div>
+    </div>
+
+    <div class="activities">
+      <h2>Recent Activities</h2>
+      <div class="content-placeholder"></div>
+    </div>
+  </main>
+</body>
+</html>

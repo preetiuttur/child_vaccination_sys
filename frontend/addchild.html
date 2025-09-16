@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Add Child - Vaccination Management</title>
+  <link rel="stylesheet" href="addchild.css" />
+</head>
+<body>
+  <div class="container">
+    <h2>Add Child Profile to VaxCare</h2>
+    <p>Enter your child's details to create a profile</p>
+    
+    <form id="childForm" enctype="multipart/form-data">
+      <label for="child_name">Child's Name</label>
+      <input type="text" id="child_name" name="child_name" required />
+
+      <label for="dob">Date of Birth</label>
+      <input type="date" id="dob" name="dob" required />
+
+      <label for="gender">Gender</label>
+      <select id="gender" name="gender" required>
+        <option value="">--Select--</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+      </select>
+
+      <label for="guardian_name">Parent/Guardian Name</label>
+      <input type="text" id="guardian_name" name="guardian_name" required />
+
+      <label for="contact">Contact Number</label>
+      <input type="tel" id="contact" name="contact" pattern="[0-9]{10}" required />
+
+      <label for="id_proof">Photo ID Proof (PDF, JPG, PNG):</label>
+      <input type="file" id="id_proof" name="id_proof" accept=".pdf, .jpg, .jpeg, .png" required />
+
+      <button type="submit">Add Child</button>
+    </form>
+  </div>
+
+  <script>
+  document.getElementById('childForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+
+    const file = document.getElementById('id_proof').files[0];
+    const reader = new FileReader();
+
+    reader.onloadend = async function () {
+      const token = localStorage.getItem("token");
+      if (!token) {
+        alert("You must log in first.");
+        return;
+      }
+
+      const child = {
+        name: document.getElementById('child_name').value,
+        dob: document.getElementById('dob').value,
+        gender: document.getElementById('gender').value,
+        guardian: document.getElementById('guardian_name').value,
+        contact: document.getElementById('contact').value,
+        id_proof: reader.result // base64 string
+      };
+
+      // ✅ THIS IS WHERE YOUR try-catch GOES
+      try {
+        const res = await fetch("http://localhost:5000/api/children", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          },
+          body: JSON.stringify(child)
+        });
+
+        const contentType = res.headers.get("content-type");
+        if (!contentType || !contentType.includes("application/json")) {
+          throw new Error("❌ Response is not JSON (possibly HTML error like 413)");
+        }
+
+        const data = await res.json();
+        console.log("✅ Backend response:", data);
+
+        if (data.message) {
+          alert("Child profile created!");
+          window.location.href = "dashboard.html";
+        } else {
+          alert("Error: " + (data.error || "Unknown"));
+        }
+
+      } catch (err) {
+        console.error("❌ Error adding child:", err);
+        alert("Something went wrong: " + err.message);
+      }
+    };
+
+    if (file) {
+      reader.readAsDataURL(file);
+    } else {
+      alert("Please upload a file.");
+    }
+  });
+</script>
+
+
+</body>
+</html>

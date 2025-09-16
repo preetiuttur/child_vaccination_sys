@@ -1,0 +1,13 @@
+{
+	"folders": [
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../VAX"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "VAC"
+	}
+}

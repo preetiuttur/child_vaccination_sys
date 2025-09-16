@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vaccination Schedule - VaxCare</title>
+  <link rel="stylesheet" href="schedule.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <div class="logo">
+        <span class="icon">🛡️</span>
+        <h1>VaxCare</h1>
+      </div>
+      <nav class="nav-links">
+        <a href="dashboard.html" class="nav-link">Dashboard</a>
+        <a href="addchild.html" class="nav-link">Add Child</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="schedule-header">
+      <div class="back-button">
+        <a href="dashboard.html" class="btn-outline">← Back to Dashboard</a>
+      </div>
+      <h1>Vaccination Schedule</h1>
+      <div id="childInfo" class="child-info">
+        <!-- Child information will be loaded here -->
+      </div>
+    </div>
+
+    <div class="schedule-stats">
+      <div class="stat-card">
+        <h3>Total Vaccines</h3>
+        <p id="totalVaccines">-</p>
+      </div>
+      <div class="stat-card">
+        <h3>Completed</h3>
+        <p id="completedVaccines">-</p>
+      </div>
+      <div class="stat-card">
+        <h3>Pending</h3>
+        <p id="pendingVaccines">-</p>
+      </div>
+      <div class="stat-card">
+        <h3>Overdue</h3>
+        <p id="overdueVaccines">-</p>
+      </div>
+    </div>
+
+    <div class="reminder-section">
+      <h3>Email Reminders</h3>
+      <p>Get notified about upcoming vaccinations via email.</p>
+      <button onclick="sendReminders()" class="btn btn-secondary" id="reminderBtn">
+        Send Reminder Emails
+      </button>
+      <div id="reminderStatus" class="reminder-status"></div>
+    </div>
+
+    <div class="schedule-container">
+      <div class="loading" id="loading">
+        <div class="spinner"></div>
+        <p>Loading vaccination schedule...</p>
+      </div>
+      
+      <div class="error-message" id="errorMessage" style="display: none;">
+        <span class="error-icon">⚠️</span>
+        <p id="errorText">An error occurred while loading the schedule.</p>
+        <button onclick="fetchSchedule()" class="btn">Try Again</button>
+      </div>
+
+      <div class="schedule-list" id="scheduleList">
+        <!-- Schedule items will be loaded here -->
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const childId = urlParams.get("childId");
+
+    if (!childId) {
+      window.location.href = 'dashboard.html';
+    }
+
+    let childData = null;
+    let scheduleData = [];
+
+    async function fetchChildInfo() {
+      try {
+        const res = await fetch(`http://localhost:5000/api/children/${childId}`, {
+          headers: {
+            "Authorization": "Bearer " + localStorage.getItem("token")
+          }
+        });
+        
+        if (!res.ok) throw new Error('Failed to fetch child information');
+        
+        childData = await res.json();
+        displayChildInfo();
+      } catch (err) {
+        console.error('Error fetching child info:', err);
+        document.getElementById('childInfo').innerHTML = '<p class="error">Unable to load child information</p>';
+      }
+    }
+
+    function displayChildInfo() {
+      if (childData) {
+        const childInfo = document.getElementById('childInfo');
+        const dob = new Date(childData.dob).toLocaleDateString();
+        childInfo.innerHTML = `
+          <div class="child-details">
+            <h2>${childData.name}</h2>
+            <p>Date of Birth: ${dob}</p>
+            <p>Age: ${calculateAge(childData.dob)}</p>
+          </div>
+        `;
+      }
+    }
+
+    function calculateAge(dob) {
+      const birthDate = new Date(dob);
+      const today = new Date();
+      const ageInMonths = (today.getFullYear() - birthDate.getFullYear()) * 12 + 
+                          (today.getMonth() - birthDate.getMonth());
+      
+      if (ageInMonths < 12) {
+        return `${ageInMonths} month${ageInMonths !== 1 ? 's' : ''}`;
+      } else {
+        const years = Math.floor(ageInMonths / 12);
+        const months = ageInMonths % 12;
+        if (months === 0) {
+          return `${years} year${years !== 1 ? 's' : ''}`;
+        } else {
+          return `${years} year${years !== 1 ? 's' : ''}, ${months} month${months !== 1 ? 's' : ''}`;
+        }
+      }
+    }
+
+    function formatDate(dateString) {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-US', {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+    }
+
+    function getStatusClass(status) {
+      switch (status) {
+        case 'completed': return 'status-completed';
+        case 'pending': return 'status-pending';
+        case 'overdue': return 'status-overdue';
+        default: return 'status-pending';
+      }
+    }
+
+    function getStatusIcon(status) {
+      switch (status) {
+        case 'completed': return '✅';
+        case 'pending': return '⏳';
+        case 'overdue': return '⚠️';
+        default: return '⏳';
+      }
+    }
+
+    function updateStats() {
+      const total = scheduleData.length;
+      const completed = scheduleData.filter(v => v.status === 'completed').length;
+      const pending = scheduleData.filter(v => v.status === 'pending').length;
+      const overdue = scheduleData.filter(v => v.status === 'overdue').length;
+
+      document.getElementById('totalVaccines').textContent = total;
+      document.getElementById('completedVaccines').textContent = completed;
+      document.getElementById('pendingVaccines').textContent = pending;
+      document.getElementById('overdueVaccines').textContent = overdue;
+    }
+
+    async function fetchSchedule() {
+      const loading = document.getElementById('loading');
+      const errorMessage = document.getElementById('errorMessage');
+      const scheduleList = document.getElementById('scheduleList');
+
+      loading.style.display = 'flex';
+      errorMessage.style.display = 'none';
+      scheduleList.innerHTML = '';
+
+      try {
+        const res = await fetch(`http://localhost:5000/api/schedules/${childId}`, {
+          headers: {
+            "Authorization": "Bearer " + localStorage.getItem("token")
+          }
+        });
+
+        if (!res.ok) throw new Error('Failed to fetch schedule');
+
+        scheduleData = await res.json();
+        
+        // Check for overdue vaccines
+        const today = new Date();
+        scheduleData.forEach(vaccine => {
+          const scheduledDate = new Date(vaccine.scheduled_date);
+          if (vaccine.status === 'pending' && scheduledDate < today) {
+            vaccine.status = 'overdue';
+          }
+        });
+
+        displaySchedule();
+        updateStats();
+      } catch (err) {
+        console.error('Error fetching schedule:', err);
+        errorMessage.style.display = 'flex';
+        document.getElementById('errorText').textContent = 'Failed to load vaccination schedule. Please try again.';
+      } finally {
+        loading.style.display = 'none';
+      }
+    }
+
+    function displaySchedule() {
+      const list = document.getElementById('scheduleList');
+      list.innerHTML = '';
+
+      if (scheduleData.length === 0) {
+        list.innerHTML = `
+          <div class="empty-state">
+            <span class="empty-icon">📋</span>
+            <h3>No Vaccination Schedule</h3>
+            <p>No vaccination schedule has been created for this child yet.</p>
+            <button onclick="generateSchedule()" class="btn">Generate Schedule</button>
+          </div>
+        `;
+        return;
+      }
+
+      scheduleData.forEach(vaccine => {
+        const vaccineCard = document.createElement('div');
+        vaccineCard.className = `vaccine-card ${getStatusClass(vaccine.status)}`;
+        
+        const isOverdue = vaccine.status === 'overdue';
+        const isCompleted = vaccine.status === 'completed';
+        
+        vaccineCard.innerHTML = `
+          <div class="vaccine-header">
+            <div class="vaccine-info">
+              <h3>${vaccine.vaccine_name}</h3>
+              <p class="vaccine-date">${formatDate(vaccine.scheduled_date)}</p>
+            </div>
+            <div class="vaccine-status">
+              <span class="status-icon">${getStatusIcon(vaccine.status)}</span>
+              <span class="status-text ${getStatusClass(vaccine.status)}">${vaccine.status}</span>
+            </div>
+          </div>
+          <div class="vaccine-actions">
+            ${!isCompleted ? `
+              <button onclick="markCompleted(${vaccine.id})" class="btn btn-primary">
+                Mark as Completed
+              </button>
+            ` : `
+              <span class="completed-text">✅ Vaccination completed</span>
+            `}
+            ${isOverdue ? `
+              <span class="overdue-warning">⚠️ This vaccination is overdue</span>
+            ` : ''}
+          </div>
+        `;
+        
+        list.appendChild(vaccineCard);
+      });
+    }
+
+    async function markCompleted(scheduleId) {
+      const button = event.target;
+      const originalText = button.textContent;
+      
+      button.disabled = true;
+      button.textContent = 'Updating...';
+
+      try {
+        const res = await fetch(`http://localhost:5000/api/schedules/${scheduleId}`, {
+          method: "PATCH",
+          headers: { 
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + localStorage.getItem("token")
+          }
+        });
+
+        if (res.ok) {
+          // Update the local data
+          const vaccine = scheduleData.find(v => v.id === scheduleId);
+          if (vaccine) {
+            vaccine.status = 'completed';
+            displaySchedule();
+            updateStats();
+          }
+          
+          // Show success message
+          showNotification('Vaccination marked as completed!', 'success');
+        } else {
+          throw new Error('Failed to update status');
+        }
+      } catch (err) {
+        console.error('Error updating status:', err);
+        showNotification('Failed to update vaccination status. Please try again.', 'error');
+        button.textContent = originalText;
+        button.disabled = false;
+      }
+    }
+
+    async function generateSchedule() {
+      try {
+        const res = await fetch(`http://localhost:5000/api/schedules/${childId}`, {
+          method: 'POST',
+          headers: {
+            "Authorization": "Bearer " + localStorage.getItem("token")
+          }
+        });
+
+        if (res.ok) {
+          showNotification('Schedule generated successfully!', 'success');
+          fetchSchedule();
+        } else {
+          throw new Error('Failed to generate schedule');
+        }
+      } catch (err) {
+        console.error('Error generating schedule:', err);
+        showNotification('Failed to generate schedule. Please try again.', 'error');
+      }
+    }
+
+    function showNotification(message, type) {
+      const notification = document.createElement('div');
+      notification.className = `notification notification-${type}`;
+      notification.innerHTML = `
+        <span class="notification-icon">${type === 'success' ? '✅' : '⚠️'}</span>
+        <span class="notification-text">${message}</span>
+      `;
+      
+      document.body.appendChild(notification);
+      
+      setTimeout(() => {
+        notification.classList.add('show');
+      }, 100);
+      
+      setTimeout(() => {
+        notification.classList.remove('show');
+        setTimeout(() => {
+          document.body.removeChild(notification);
+        }, 300);
+      }, 3000);
+    }
+
+    // Initialize the page
+    fetchChildInfo();
+    fetchSchedule();
+  </script>
+</body>
+</html>
